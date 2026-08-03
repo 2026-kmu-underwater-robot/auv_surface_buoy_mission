@@ -5,6 +5,7 @@
 
 #include "kmu26_auv_surface_buoy_mission/lane_planner.hpp"
 #include "kmu26_auv_surface_buoy_mission/vision_gate.hpp"
+#include "kmu26_auv_surface_buoy_mission/yaw_control.hpp"
 #include "kmu26_auv_surface_buoy_mission/dump_cycle.hpp"
 #include "kmu26_auv_surface_buoy_mission/dump_motion.hpp"
 
@@ -19,9 +20,13 @@ using kmu26_auv_surface_buoy_mission::SurfaceMissionState;
 using kmu26_auv_surface_buoy_mission::dump_forward_target_reached;
 using kmu26_auv_surface_buoy_mission::dump_reverse_target_reached;
 using kmu26_auv_surface_buoy_mission::next_dump_attempt;
+using kmu26_auv_surface_buoy_mission::reconcile_dump_status;
 using kmu26_auv_surface_buoy_mission::reset_dump_attempts_for_lane;
 using kmu26_auv_surface_buoy_mission::should_repeat_dump;
 using kmu26_auv_surface_buoy_mission::vision_gate_for_state;
+using kmu26_auv_surface_buoy_mission::yaw_delta_pwm;
+using kmu26_auv_surface_buoy_mission::capture_entry_ready;
+using kmu26_auv_surface_buoy_mission::YawControlConfig;
 
 constexpr double kTolerance = 1.0e-9;
 
@@ -54,6 +59,23 @@ TEST(SurfaceVisionGate, RunsOnlyTheCameraRequiredByMissionState)
   EXPECT_FALSE(transit.top_enabled);
 }
 
+TEST(SurfaceYawControl, UsesConfigurableDeadbandAndClearsRcDeadzone)
+{
+  const YawControlConfig config{500.0, 0.07, 55, 200};
+  EXPECT_EQ(yaw_delta_pwm(0.05, config), 0);
+  EXPECT_EQ(yaw_delta_pwm(-0.07, config), 0);
+  EXPECT_EQ(yaw_delta_pwm(0.08, config), 55);
+  EXPECT_EQ(yaw_delta_pwm(-0.08, config), -55);
+  EXPECT_EQ(yaw_delta_pwm(0.50, config), 200);
+}
+
+TEST(SurfaceYawControl, CaptureRequiresCloseAndCenteredDetection)
+{
+  EXPECT_FALSE(capture_entry_ready(0.02, 0.07, 0.033, 0.10));
+  EXPECT_FALSE(capture_entry_ready(0.08, 0.07, 0.12, 0.10));
+  EXPECT_TRUE(capture_entry_ready(0.06, 0.07, 0.12, 0.10));
+}
+
 TEST(SurfaceMission, BonusCircleFitsSharedCompetitionArena)
 {
   const LanePlanner planner(ArenaConfig{17.5, 30.0, -1.619, 13.695, 0.45, 3.6375, "bottom_left"});
@@ -77,6 +99,16 @@ TEST(SurfaceMission, DumpRepeatsOnlyForFreshOccupiedNet)
   EXPECT_FALSE(should_repeat_dump(TopNetStatus::OCCUPIED, 3, 3));
   EXPECT_FALSE(should_repeat_dump(TopNetStatus::EMPTY, 1, 3));
   EXPECT_FALSE(should_repeat_dump(TopNetStatus::STALE, 1, 3));
+}
+
+TEST(SurfaceMission, PhysicalCollectorOverridesEmptyOrStaleCamera)
+{
+  EXPECT_EQ(
+    reconcile_dump_status(TopNetStatus::EMPTY, true), TopNetStatus::OCCUPIED);
+  EXPECT_EQ(
+    reconcile_dump_status(TopNetStatus::STALE, true), TopNetStatus::OCCUPIED);
+  EXPECT_EQ(
+    reconcile_dump_status(TopNetStatus::EMPTY, false), TopNetStatus::EMPTY);
 }
 
 ArenaConfig vertical_surface_config()

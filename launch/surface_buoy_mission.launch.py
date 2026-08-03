@@ -77,7 +77,6 @@ def generate_launch_description() -> LaunchDescription:
         "pinger_marker_fallback": "false",
         "course_buoy_color_filter": "false",
         "associate_stick_with_buoy": "false",
-        "surface_red_fallback": "true",
     }
 
     return LaunchDescription(
@@ -93,6 +92,27 @@ def generate_launch_description() -> LaunchDescription:
             DeclareLaunchArgument("device", default_value="auto"),
             DeclareLaunchArgument("confidence_threshold", default_value="0.35"),
             DeclareLaunchArgument("show_preview", default_value="false"),
+            DeclareLaunchArgument(
+                "surface_align_deadband_x",
+                default_value="0.07",
+                description="정면 bbox 중심 허용오차(정규화 화면 폭, 0.07=7%).",
+            ),
+            DeclareLaunchArgument(
+                "surface_capture_min_bbox_height_ratio",
+                default_value="0.10",
+                description="포획 상태 진입 최소 bbox 높이 비율(기본 10%).",
+            ),
+            DeclareLaunchArgument(
+                "surface_waypoint_yaw_kp_pwm_per_rad", default_value="450.0"
+            ),
+            DeclareLaunchArgument(
+                "surface_align_yaw_kp_pwm_per_normalized_x", default_value="500.0"
+            ),
+            DeclareLaunchArgument(
+                "surface_yaw_command_deadband_rad", default_value="0.03"
+            ),
+            DeclareLaunchArgument("surface_min_yaw_delta_pwm", default_value="55"),
+            DeclareLaunchArgument("surface_max_yaw_delta_pwm", default_value="200"),
             DeclareLaunchArgument(
                 "odometry_topic",
                 default_value="/sim/odom",
@@ -234,6 +254,38 @@ def generate_launch_description() -> LaunchDescription:
                             "score_release_topic"
                         ),
                         "rc_override_topic": LaunchConfiguration("rc_override_topic"),
+                        "surface_align_deadband_x": ParameterValue(
+                            LaunchConfiguration("surface_align_deadband_x"),
+                            value_type=float,
+                        ),
+                        "surface_capture_min_bbox_height_ratio": ParameterValue(
+                            LaunchConfiguration(
+                                "surface_capture_min_bbox_height_ratio"
+                            ),
+                            value_type=float,
+                        ),
+                        "surface_waypoint_yaw_kp_pwm_per_rad": ParameterValue(
+                            LaunchConfiguration("surface_waypoint_yaw_kp_pwm_per_rad"),
+                            value_type=float,
+                        ),
+                        "surface_align_yaw_kp_pwm_per_normalized_x": ParameterValue(
+                            LaunchConfiguration(
+                                "surface_align_yaw_kp_pwm_per_normalized_x"
+                            ),
+                            value_type=float,
+                        ),
+                        "surface_yaw_command_deadband_rad": ParameterValue(
+                            LaunchConfiguration("surface_yaw_command_deadband_rad"),
+                            value_type=float,
+                        ),
+                        "surface_min_yaw_delta_pwm": ParameterValue(
+                            LaunchConfiguration("surface_min_yaw_delta_pwm"),
+                            value_type=int,
+                        ),
+                        "surface_max_yaw_delta_pwm": ParameterValue(
+                            LaunchConfiguration("surface_max_yaw_delta_pwm"),
+                            value_type=int,
+                        ),
                     }
                 ],
             ),

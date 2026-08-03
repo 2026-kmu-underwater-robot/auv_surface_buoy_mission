@@ -52,6 +52,14 @@ source rospkg/install/setup.bash
 ros2 launch kmu26_auv_surface_buoy_mission surface_buoy_mission.launch.py
 ```
 
+정면 bbox 중심 허용오차는 기본 `0.07`(화면 폭의 7%)입니다. 더 정밀하게 5%로
+맞추려면 다음처럼 실행합니다.
+
+```bash
+ros2 launch kmu26_auv_surface_buoy_mission surface_buoy_mission.launch.py \
+  surface_align_deadband_x:=0.05
+```
+
 이 launch 하나가 다음을 함께 실행합니다.
 
 - `laptop_yolo_detection.launch.py` 기반 전방·상단 detector 2개
