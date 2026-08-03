@@ -87,7 +87,7 @@ public:
     publish_counts();
     RCLCPP_INFO(
       get_logger(),
-      "Surface mission ready: front=%s top=%s, camera contract=front 1280x720@17Hz / top 1280x720@10Hz",
+      "Surface mission ready: external vision bbox topics front=%s top=%s",
       front_bbox_topic_.c_str(), top_bbox_topic_.c_str());
   }
 
